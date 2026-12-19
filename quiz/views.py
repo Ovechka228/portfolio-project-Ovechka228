@@ -120,3 +120,24 @@ from django.contrib.auth.views import LoginView
 
 class CustomLoginView(LoginView):
     template_name = 'quiz/login.html'
+
+from django.shortcuts import render, get_object_or_404
+from django.urls import reverse_lazy
+from django.views.generic import CreateView
+from django.contrib.auth.mixins import LoginRequiredMixin
+from .models import Quiz, Question, Answer
+
+
+class AnswerCreateView(LoginRequiredMixin, CreateView):
+    model = Answer
+    fields = ['text', 'is_correct']
+    template_name = 'quiz/answer_form.html'
+
+    def form_valid(self, form):
+        question = get_object_or_404(Question, pk=self.kwargs['question_pk'])
+        form.instance.question = question
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        question = get_object_or_404(Question, pk=self.kwargs['question_pk'])
+        return reverse_lazy('quiz:quiz_detail', kwargs={'pk': question.quiz.pk})
