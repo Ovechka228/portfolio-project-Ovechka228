@@ -92,3 +92,10 @@ def profile_view(request):
         request.user.save()
         return redirect('quiz:profile')
     return render(request, 'quiz/profile.html')
+
+from django.views.generic import DetailView
+
+class QuizDetailView(DetailView):
+    model = Quiz
+    template_name = 'quiz/quiz_detail.html'
+    context_object_name = 'quiz'
