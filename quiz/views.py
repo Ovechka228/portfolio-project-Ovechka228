@@ -115,3 +115,8 @@ class QuestionCreateView(LoginRequiredMixin, CreateView):
 
     def get_success_url(self):
         return reverse_lazy('quiz:quiz_detail', kwargs={'pk': self.kwargs['quiz_pk']})
+
+from django.contrib.auth.views import LoginView
+
+class CustomLoginView(LoginView):
+    template_name = 'quiz/login.html'
