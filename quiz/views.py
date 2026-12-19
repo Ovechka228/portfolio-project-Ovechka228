@@ -43,3 +43,52 @@ class QuizDeleteView(DeleteView):
     model = Quiz
     template_name = 'quiz/quiz_confirm_delete.html'
     success_url = reverse_lazy('quiz:quiz_list')
+
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.shortcuts import render, redirect
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.urls import reverse_lazy
+from .models import Quiz
+
+class QuizListView(ListView):
+    model = Quiz
+    template_name = 'quiz/quiz_list.html'
+    context_object_name = 'quizzes'
+
+class QuizCreateView(LoginRequiredMixin, CreateView):
+    model = Quiz
+    fields = ['title', 'description']
+    template_name = 'quiz/quiz_form.html'
+    success_url = reverse_lazy('quiz:quiz_list')
+
+    def form_valid(self, form):
+        form.instance.created_by = self.request.user
+        return super().form_valid(form)
+
+class AuthorOrAdminMixin(UserPassesTestMixin):
+    def test_func(self):
+        quiz = self.get_object()
+        return self.request.user == quiz.created_by or self.request.user.is_staff
+
+class QuizUpdateView(LoginRequiredMixin, AuthorOrAdminMixin, UpdateView):
+    model = Quiz
+    fields = ['title', 'description']
+    template_name = 'quiz/quiz_form.html'
+    success_url = reverse_lazy('quiz:quiz_list')
+
+class QuizDeleteView(LoginRequiredMixin, AuthorOrAdminMixin, DeleteView):
+    model = Quiz
+    template_name = 'quiz/quiz_confirm_delete.html'
+    success_url = reverse_lazy('quiz:quiz_list')
+
+@login_required
+def profile_view(request):
+    if request.method == 'POST':
+        request.user.first_name = request.POST.get('first_name', '')
+        request.user.last_name = request.POST.get('last_name', '')
+        request.user.email = request.POST.get('email', '')
+        request.user.save()
+        return redirect('quiz:profile')
+    return render(request, 'quiz/profile.html')
