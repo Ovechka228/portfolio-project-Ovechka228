@@ -13,7 +13,7 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            return redirect('quiz:home')
+            return redirect('quiz:quiz_list')
     else:
         form = UserCreationForm()
     return render(request, 'quiz/register.html', {'form': form})

@@ -20,7 +20,7 @@
                         <div class="card-body">
                             <h5 class="card-title">{{ quiz.title }}</h5>
                             <p class="card-text">{{ quiz.description|truncatewords:20 }}</p>
-                            <a href="#" class="btn btn-primary btn-sm">Пройти</a>
+                            <a href="{% url 'quiz:quiz_detail' quiz.pk %}" class="btn btn-primary btn-sm">Пройти</a>
                             <a href="{% url 'quiz:quiz_update' quiz.pk %}" class="btn btn-warning btn-sm">Редагувати</a>
                             <a href="{% url 'quiz:quiz_delete' quiz.pk %}" class="btn btn-danger btn-sm">Видалити</a>
                         </div>
