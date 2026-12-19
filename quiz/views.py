@@ -99,3 +99,19 @@ class QuizDetailView(DetailView):
     model = Quiz
     template_name = 'quiz/quiz_detail.html'
     context_object_name = 'quiz'
+
+from django.shortcuts import get_object_or_404
+from .models import Question
+
+class QuestionCreateView(LoginRequiredMixin, CreateView):
+    model = Question
+    fields = ['text', 'question_type', 'time_limit', 'media_file']
+    template_name = 'quiz/question_form.html'
+
+    def form_valid(self, form):
+        quiz = get_object_or_404(Quiz, pk=self.kwargs['quiz_pk'])
+        form.instance.quiz = quiz
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('quiz:quiz_detail', kwargs={'pk': self.kwargs['quiz_pk']})
