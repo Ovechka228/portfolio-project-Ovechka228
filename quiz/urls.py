@@ -4,7 +4,7 @@ from django.contrib.auth.views import LoginView
 from django.urls import path
 from .views import (
     QuizListView, QuizCreateView, QuizUpdateView, QuizDeleteView,
-    register_view, CustomLoginView
+    register_view, CustomLoginView, QuestionCreateView
 )
 
 class CustomLoginView(LoginView):
@@ -21,4 +21,5 @@ urlpatterns = [
     path('login/', CustomLoginView.as_view(), name='login'),
     path('profile/', profile_view, name='profile'),
     path('<int:pk>/', QuizDetailView.as_view(), name='quiz_detail'),
+    path('<int:quiz_pk>/questions/add/', QuestionCreateView.as_view(), name='question_create'),
 ]
