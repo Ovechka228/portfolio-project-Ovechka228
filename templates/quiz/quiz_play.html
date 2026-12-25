@@ -15,6 +15,13 @@
                     <p class="text-muted mb-0">{{ quiz.description }}</p>
                 </div>
 
+                {% if questions %}
+                    <div class="alert alert-info d-flex justify-content-between align-items-center mb-4">
+                        <span>Залишилось часу на вікторину:</span>
+                        <strong id="timer" class="fs-5">--:--</strong>
+                    </div>
+                {% endif %}
+
                 <form method="POST">
                     {% csrf_token %}
                     {% for question in questions %}
@@ -30,11 +37,11 @@
                             {% for answer in question.answers.all %}
                                 <div class="form-check mb-2">
                                     {% if question.question_type == 'multiple' %}
-                                        <input class="form-check-input" type="checkbox" name="question_{{ question.id }}" value="{{ answer.id }}" id="answer_{{ answer.id }}">
+                                        <input class="form-check-input" type="checkbox" name="question_{{ question.id }}" value="{{ answer.id }}" id="q{{ question.id }}_a{{ answer.id }}">
                                     {% else %}
-                                        <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="{{ answer.id }}" id="answer_{{ answer.id }}">
+                                        <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="{{ answer.id }}" id="q{{ question.id }}_a{{ answer.id }}">
                                     {% endif %}
-                                    <label class="form-check-label" for="answer_{{ answer.id }}">
+                                    <label class="form-check-label" for="q{{ question.id }}_a{{ answer.id }}">
                                         {{ answer.text }}
                                     </label>
                                 </div>
@@ -56,6 +63,38 @@
             </div>
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.bundle.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function () {
+        const form = document.querySelector('form[method="POST"]');
+        const timerEl = document.getElementById('timer');
+        if (!form || !timerEl) return;
+
+        let remaining = Number("{{ quiz.time_limit|default:120 }}");
+        if (!Number.isFinite(remaining) || remaining <= 0) {
+            remaining = 120;
+        }
+
+        function renderTime() {
+            const mins = Math.floor(remaining / 60);
+            const secs = remaining % 60;
+            timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        renderTime();
+
+        const interval = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(interval);
+                timerEl.textContent = '00:00';
+                form.submit();
+                return;
+            }
+            renderTime();
+        }, 1000);
+    })();
+    </script>
 </body>
 </html>

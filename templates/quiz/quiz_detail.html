@@ -14,7 +14,14 @@
                     <div class="d-flex justify-content-between align-items-start gap-2">
                         <div>
                             <h1 class="mb-2">{{ quiz.title }}</h1>
-                            <p class="text-muted mb-0">{{ quiz.description }}</p>
+                            <p class="text-muted mb-2">{{ quiz.description }}</p>
+                            <div class="small text-secondary">
+                                <span>Автор вікторини: <strong>{{ quiz.creator.username }}</strong></span>
+                                <span class="mx-2">•</span>
+                                <span>Кількість запитань: <strong>{{ quiz.questions.count }}</strong></span>
+                                <span class="mx-2">•</span>
+                                <span>Час: <strong>{{ quiz.time_limit }} сек</strong></span>
+                            </div>
                         </div>
                         <div class="d-flex gap-2">
                             <a href="{% url 'quiz:profile' %}" class="btn btn-outline-secondary btn-sm">Профіль</a>
@@ -27,9 +34,11 @@
 
                     <div class="d-flex flex-wrap gap-2 mt-4">
                         <a href="{% url 'quiz:quiz_play' quiz.pk %}" class="btn btn-primary">Пройти вікторину</a>
-                        <a href="{% url 'quiz:question_create' quiz.pk %}" class="btn btn-success">Додати запитання</a>
-                        <a href="{% url 'quiz:quiz_update' quiz.pk %}" class="btn btn-warning">Редагувати</a>
-                        <a href="{% url 'quiz:quiz_delete' quiz.pk %}" class="btn btn-danger">Видалити</a>
+                        {% if user == quiz.creator or user.is_staff %}
+                            <a href="{% url 'quiz:question_create' quiz.pk %}" class="btn btn-success">Додати запитання</a>
+                            <a href="{% url 'quiz:quiz_update' quiz.pk %}" class="btn btn-warning">Редагувати</a>
+                            <a href="{% url 'quiz:quiz_delete' quiz.pk %}" class="btn btn-danger">Видалити</a>
+                        {% endif %}
                         <a href="{% url 'quiz:quiz_list' %}" class="btn btn-secondary">Назад до списку</a>
                     </div>
                 </div>
@@ -38,28 +47,39 @@
 
                 {% for question in quiz.questions.all %}
                     <div class="card shadow-sm p-3 mb-3">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <strong>{{ forloop.counter }}. {{ question.text }}</strong>
-                            <span class="badge bg-info text-dark">{{ question.time_limit }} сек</span>
-                        </div>
+                        <strong>{{ forloop.counter }}. {{ question.text }}</strong>
                         <small class="text-muted d-block mt-1">Тип: {{ question.get_question_type_display }}</small>
+
+                        {% if question.media_file %}
+                            <div class="my-2">
+                                <img src="{{ question.media_file.url }}" alt="Медіа до запитання" class="img-fluid rounded" style="max-height: 200px;">
+                            </div>
+                        {% endif %}
 
                         <ul class="list-group list-group-flush my-2">
                             {% for answer in question.answers.all %}
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
                                     <span>{{ answer.text }}</span>
-                                    {% if answer.is_correct %}
-                                        <span class="badge bg-success">Правильна</span>
-                                    {% endif %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if user == quiz.creator or user.is_staff %}
+                                            {% if answer.is_correct %}
+                                                <span class="badge bg-success">Правильна</span>
+                                            {% endif %}
+                                            <a href="{% url 'quiz:answer_update' answer.pk %}" class="btn btn-sm btn-outline-secondary">Редагувати</a>
+                                        {% endif %}
+                                    </div>
                                 </li>
                             {% empty %}
                                 <li class="list-group-item text-muted px-0">Варіантів відповіді ще немає.</li>
                             {% endfor %}
                         </ul>
 
-                        <div class="mt-2">
-                            <a href="{% url 'quiz:answer_create' question.pk %}" class="btn btn-sm btn-outline-primary">+ Додати варіант</a>
-                        </div>
+                        {% if user == quiz.creator or user.is_staff %}
+                            <div class="mt-2 d-flex gap-2">
+                                <a href="{% url 'quiz:answer_create' question.pk %}" class="btn btn-sm btn-outline-primary">+ Додати варіант</a>
+                                <a href="{% url 'quiz:question_update' question.pk %}" class="btn btn-sm btn-outline-warning">Редагувати запитання</a>
+                            </div>
+                        {% endif %}
                     </div>
                 {% empty %}
                     <div class="alert alert-secondary">Запитань ще немає. Додайте перше запитання!</div>
