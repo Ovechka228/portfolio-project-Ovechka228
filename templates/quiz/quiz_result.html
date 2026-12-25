@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результат: {{ quiz.title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-10 col-lg-8">
+                <div class="card shadow-sm p-4 mb-4 text-center">
+                    <h2>Результат вікторини «{{ quiz.title }}»</h2>
+                    <p class="display-6 fw-bold text-primary my-3">{{ score }} / {{ total }}</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'quiz:quiz_play' quiz.pk %}" class="btn btn-outline-primary">Пройти ще раз</a>
+                        <a href="{% url 'quiz:quiz_list' %}" class="btn btn-primary">До списку вікторин</a>
+                    </div>
+                </div>
+
+                {% for item in results %}
+                    <div class="card shadow-sm p-3 mb-3 border-start border-4 {% if item.is_right %}border-success{% else %}border-danger{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ forloop.counter }}. {{ item.question.text }}</strong>
+                            {% if item.is_right %}
+                                <span class="badge bg-success">Правильно</span>
+                            {% else %}
+                                <span class="badge bg-danger">Неправильно</span>
+                            {% endif %}
+                        </div>
+                        <ul class="list-group list-group-flush mt-2">
+                            {% for answer in item.question.answers.all %}
+                                <li class="list-group-item {% if answer.id in item.correct_ids %}list-group-item-success{% elif answer.id in item.selected_ids %}list-group-item-danger{% endif %}">
+                                    {{ answer.text }}
+                                    {% if answer.id in item.selected_ids %}<small class="text-muted">(ваш вибір)</small>{% endif %}
+                                    {% if answer.id in item.correct_ids %}<small class="fw-bold">(правильна)</small>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.bundle.min.js"></script>
+</body>
+</html>
