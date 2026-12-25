@@ -1,0 +1,61 @@
+{% extends "quiz/base.html" %}
+
+{% block title %}Профіль: {{ profile_user.username }} — QuizHub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9">
+        <div class="card quiz-card shadow-sm p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h1 class="fw-bold mb-1">{{ profile_user.username }}</h1>
+                    <p class="text-muted mb-0">
+                        {% if profile_user.first_name or profile_user.last_name %}
+                            {{ profile_user.first_name }} {{ profile_user.last_name }}
+                        {% else %}
+                            Автор вікторин
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user == profile_user %}
+                        <a href="{% url 'quiz:profile' %}" class="btn btn-outline-primary btn-sm">Редагувати свій профіль</a>
+                    {% endif %}
+                    <a href="{% url 'quiz:quiz_list' %}" class="btn btn-outline-secondary btn-sm">Назад до списку</a>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="fw-bold mb-3">Вікторини автора ({{ created_quizzes.count }})</h3>
+
+        <div class="row g-4">
+            {% for quiz in created_quizzes %}
+                <div class="col-12 col-md-6">
+                    <div class="card quiz-card quiz-card-hover shadow-sm h-100">
+                        <div class="card-body d-flex flex-column p-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <h5 class="card-title fw-bold mb-0">{{ quiz.title }}</h5>
+                                <span class="badge quiz-badge-soft rounded-pill">{{ quiz.time_limit }} сек</span>
+                            </div>
+                            <p class="card-text text-muted flex-grow-1">{{ quiz.description|default:"Опис відсутній." }}</p>
+                            <div class="small text-secondary mb-3 pt-2 border-top">
+                                <span>Запитань: <strong>{{ quiz.questions.count }}</strong></span>
+                            </div>
+                            <div class="d-flex gap-2 mt-auto">
+                                <a href="{% url 'quiz:quiz_play' quiz.pk %}" class="btn btn-primary btn-sm">Пройти</a>
+                                <a href="{% url 'quiz:quiz_detail' quiz.pk %}" class="btn btn-outline-secondary btn-sm">Детальніше</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="card quiz-card shadow-sm p-4 text-muted">
+                        У цього користувача ще немає вікторин.
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

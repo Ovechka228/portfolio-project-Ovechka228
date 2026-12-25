@@ -1,92 +1,91 @@
-<!DOCTYPE html>
-<html lang="uk">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ quiz.title }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-12 col-lg-8">
-                <div class="card shadow-sm p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <h1 class="mb-2">{{ quiz.title }}</h1>
-                            <p class="text-muted mb-2">{{ quiz.description }}</p>
-                            <div class="small text-secondary">
-                                <span>Автор вікторини: <strong>{{ quiz.creator.username }}</strong></span>
-                                <span class="mx-2">•</span>
-                                <span>Кількість запитань: <strong>{{ quiz.questions.count }}</strong></span>
-                                <span class="mx-2">•</span>
-                                <span>Час: <strong>{{ quiz.time_limit }} сек</strong></span>
-                            </div>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'quiz:profile' %}" class="btn btn-outline-secondary btn-sm">Профіль</a>
-                            <form method="POST" action="{% url 'quiz:logout' %}" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Вийти</button>
-                            </form>
-                        </div>
-                    </div>
+{% extends "quiz/base.html" %}
 
-                    <div class="d-flex flex-wrap gap-2 mt-4">
-                        <a href="{% url 'quiz:quiz_play' quiz.pk %}" class="btn btn-primary">Пройти вікторину</a>
-                        {% if user == quiz.creator or user.is_staff %}
-                            <a href="{% url 'quiz:question_create' quiz.pk %}" class="btn btn-success">Додати запитання</a>
-                            <a href="{% url 'quiz:quiz_update' quiz.pk %}" class="btn btn-warning">Редагувати</a>
-                            <a href="{% url 'quiz:quiz_delete' quiz.pk %}" class="btn btn-danger">Видалити</a>
-                        {% endif %}
-                        <a href="{% url 'quiz:quiz_list' %}" class="btn btn-secondary">Назад до списку</a>
+{% block title %}{{ quiz.title }} — QuizHub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9">
+        <div class="card quiz-card shadow-sm p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                <div>
+                    <h1 class="fw-bold mb-2">{{ quiz.title }}</h1>
+                    <p class="text-muted mb-3">{{ quiz.description|default:"Опис відсутній." }}</p>
+                    <div class="d-flex flex-wrap gap-2 small">
+                        <span class="badge bg-light text-dark border">
+                            Автор:
+                            <a href="{% url 'quiz:public_profile' quiz.creator.username %}" class="fw-semibold text-decoration-none">
+                                {{ quiz.creator.username }}
+                            </a>
+                        </span>
+                        <span class="badge bg-light text-dark border">
+                            Запитань: <strong>{{ quiz.questions.count }}</strong>
+                        </span>
+                        <span class="badge quiz-badge-soft">
+                            Час на вікторину: <strong>{{ quiz.time_limit }} сек</strong>
+                        </span>
                     </div>
                 </div>
+                <a href="{% url 'quiz:public_profile' quiz.creator.username %}" class="btn btn-outline-primary btn-sm">
+                    Профіль автора
+                </a>
+            </div>
 
-                <h3 class="mb-3">Запитання ({{ quiz.questions.count }})</h3>
-
-                {% for question in quiz.questions.all %}
-                    <div class="card shadow-sm p-3 mb-3">
-                        <strong>{{ forloop.counter }}. {{ question.text }}</strong>
-                        <small class="text-muted d-block mt-1">Тип: {{ question.get_question_type_display }}</small>
-
-                        {% if question.media_file %}
-                            <div class="my-2">
-                                <img src="{{ question.media_file.url }}" alt="Медіа до запитання" class="img-fluid rounded" style="max-height: 200px;">
-                            </div>
-                        {% endif %}
-
-                        <ul class="list-group list-group-flush my-2">
-                            {% for answer in question.answers.all %}
-                                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
-                                    <span>{{ answer.text }}</span>
-                                    <div class="d-flex align-items-center gap-2">
-                                        {% if user == quiz.creator or user.is_staff %}
-                                            {% if answer.is_correct %}
-                                                <span class="badge bg-success">Правильна</span>
-                                            {% endif %}
-                                            <a href="{% url 'quiz:answer_update' answer.pk %}" class="btn btn-sm btn-outline-secondary">Редагувати</a>
-                                        {% endif %}
-                                    </div>
-                                </li>
-                            {% empty %}
-                                <li class="list-group-item text-muted px-0">Варіантів відповіді ще немає.</li>
-                            {% endfor %}
-                        </ul>
-
-                        {% if user == quiz.creator or user.is_staff %}
-                            <div class="mt-2 d-flex gap-2">
-                                <a href="{% url 'quiz:answer_create' question.pk %}" class="btn btn-sm btn-outline-primary">+ Додати варіант</a>
-                                <a href="{% url 'quiz:question_update' question.pk %}" class="btn btn-sm btn-outline-warning">Редагувати запитання</a>
-                            </div>
-                        {% endif %}
-                    </div>
-                {% empty %}
-                    <div class="alert alert-secondary">Запитань ще немає. Додайте перше запитання!</div>
-                {% endfor %}
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                <a href="{% url 'quiz:quiz_play' quiz.pk %}" class="btn btn-primary">Пройти вікторину</a>
+                {% if user == quiz.creator or user.is_staff %}
+                    <a href="{% url 'quiz:question_create' quiz.pk %}" class="btn btn-success">+ Додати запитання</a>
+                    <a href="{% url 'quiz:quiz_update' quiz.pk %}" class="btn btn-warning">Редагувати</a>
+                    <a href="{% url 'quiz:quiz_delete' quiz.pk %}" class="btn btn-danger">Видалити</a>
+                {% endif %}
+                <a href="{% url 'quiz:quiz_list' %}" class="btn btn-outline-secondary">Назад до списку</a>
             </div>
         </div>
+
+        <h3 class="fw-bold mb-3">Запитання ({{ quiz.questions.count }})</h3>
+
+        {% for question in quiz.questions.all %}
+            <div class="card quiz-card shadow-sm p-4 mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h5 class="fw-semibold mb-1">{{ forloop.counter }}. {{ question.text }}</h5>
+                    <span class="badge bg-light text-secondary border">{{ question.get_question_type_display }}</span>
+                </div>
+
+                {% if question.media_file %}
+                    <div class="my-3">
+                        <img src="{{ question.media_file.url }}" alt="Медіа до запитання" class="img-fluid rounded border" style="max-height: 220px;">
+                    </div>
+                {% endif %}
+
+                <ul class="list-group list-group-flush my-3">
+                    {% for answer in question.answers.all %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
+                            <span>{{ answer.text }}</span>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if user == quiz.creator or user.is_staff %}
+                                    {% if answer.is_correct %}
+                                        <span class="badge bg-success">Правильна</span>
+                                    {% endif %}
+                                    <a href="{% url 'quiz:answer_update' answer.pk %}" class="btn btn-sm btn-outline-secondary">Редагувати</a>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted px-0">Варіантів відповіді ще немає.</li>
+                    {% endfor %}
+                </ul>
+
+                {% if user == quiz.creator or user.is_staff %}
+                    <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                        <a href="{% url 'quiz:answer_create' question.pk %}" class="btn btn-sm btn-outline-primary">+ Додати варіант</a>
+                        <a href="{% url 'quiz:question_update' question.pk %}" class="btn btn-sm btn-outline-warning">Редагувати запитання</a>
+                    </div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <div class="card quiz-card shadow-sm p-4 text-muted">
+                Запитань ще немає. Додайте перше запитання!
+            </div>
+        {% endfor %}
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+</div>
+{% endblock %}

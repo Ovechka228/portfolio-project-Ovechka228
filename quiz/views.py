@@ -58,7 +58,7 @@ class QuizDetailView(DetailView):
 
 class QuizCreateView(LoginRequiredMixin, CreateView):
     model = Quiz
-    fields = ['title', 'description']
+    fields = ['title', 'description', 'time_limit']
     template_name = 'quiz/quiz_form.html'
     success_url = reverse_lazy('quiz:quiz_list')
 
@@ -69,7 +69,7 @@ class QuizCreateView(LoginRequiredMixin, CreateView):
 
 class QuizUpdateView(LoginRequiredMixin, AuthorOrAdminMixin, UpdateView):
     model = Quiz
-    fields = ['title', 'description']
+    fields = ['title', 'description', 'time_limit']
     template_name = 'quiz/quiz_form.html'
     success_url = reverse_lazy('quiz:quiz_list')
 
@@ -82,7 +82,7 @@ class QuizDeleteView(LoginRequiredMixin, AuthorOrAdminMixin, DeleteView):
 
 class QuestionCreateView(LoginRequiredMixin, CreateView):
     model = Question
-    fields = ['text', 'question_type', 'time_limit', 'media_file']
+    fields = ['text', 'question_type', 'media_file']
     template_name = 'quiz/question_form.html'
 
     def dispatch(self, request, *args, **kwargs):
@@ -101,7 +101,7 @@ class QuestionCreateView(LoginRequiredMixin, CreateView):
 
 class QuestionUpdateView(LoginRequiredMixin, UpdateView):
     model = Question
-    fields = ['text', 'question_type', 'time_limit', 'media_file']
+    fields = ['text', 'question_type', 'media_file']
     template_name = 'quiz/question_form.html'
 
     def dispatch(self, request, *args, **kwargs):
@@ -199,3 +199,69 @@ class QuizUpdateView(LoginRequiredMixin, AuthorOrAdminMixin, UpdateView):
     fields = ['title', 'description', 'time_limit']
     template_name = 'quiz/quiz_form.html'
     success_url = reverse_lazy('quiz:quiz_list')
+
+from django.db.models import Count, Q
+from django.views.generic import ListView
+from .models import Quiz
+
+
+class QuizListView(ListView):
+    model = Quiz
+    template_name = 'quiz/quiz_list.html'
+    context_object_name = 'quizzes'
+
+    def get_queryset(self):
+        queryset = (
+            Quiz.objects.select_related('creator')
+            .prefetch_related('questions')
+            .annotate(question_count=Count('questions', distinct=True))
+        )
+
+        query = self.request.GET.get('q', '').strip()
+        author = self.request.GET.get('author', '').strip()
+        qtype = self.request.GET.get('qtype', '').strip()
+        sort = self.request.GET.get('sort', '').strip()
+
+        if query:
+            queryset = queryset.filter(
+                Q(title__icontains=query)
+                | Q(description__icontains=query)
+                | Q(creator__username__icontains=query)
+            )
+
+        if author:
+            queryset = queryset.filter(creator__username__icontains=author)
+
+        if qtype in ('single', 'multiple'):
+            queryset = queryset.filter(questions__question_type=qtype).distinct()
+
+        if sort == 'time_asc':
+            queryset = queryset.order_by('time_limit', '-created_at')
+        elif sort == 'time_desc':
+            queryset = queryset.order_by('-time_limit', '-created_at')
+        elif sort == 'questions_desc':
+            queryset = queryset.order_by('-question_count', '-created_at')
+        else:
+            queryset = queryset.order_by('-created_at')
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['author_query'] = self.request.GET.get('author', '').strip()
+        context['selected_qtype'] = self.request.GET.get('qtype', '').strip()
+        context['selected_sort'] = self.request.GET.get('sort', '').strip()
+        return context
+
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404, redirect, render
+
+
+def public_profile_view(request, username):
+    profile_user = get_object_or_404(User, username=username)
+    created_quizzes = profile_user.quizzes.all().order_by('-created_at')
+    return render(request, 'quiz/public_profile.html', {
+        'profile_user': profile_user,
+        'created_quizzes': created_quizzes,
+    })
