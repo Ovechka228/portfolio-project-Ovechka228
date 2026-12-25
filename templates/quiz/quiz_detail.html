@@ -11,22 +11,55 @@
         <div class="row justify-content-center">
             <div class="col-12 col-lg-8">
                 <div class="card shadow-sm p-4 mb-4">
-                    <h1>{{ quiz.title }}</h1>
-                    <p class="text-muted">{{ quiz.description }}</p>
-                    <div class="d-flex gap-2 mt-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <h1 class="mb-2">{{ quiz.title }}</h1>
+                            <p class="text-muted mb-0">{{ quiz.description }}</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'quiz:profile' %}" class="btn btn-outline-secondary btn-sm">Профіль</a>
+                            <form method="POST" action="{% url 'quiz:logout' %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Вийти</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a href="{% url 'quiz:quiz_play' quiz.pk %}" class="btn btn-primary">Пройти вікторину</a>
                         <a href="{% url 'quiz:question_create' quiz.pk %}" class="btn btn-success">Додати запитання</a>
+                        <a href="{% url 'quiz:quiz_update' quiz.pk %}" class="btn btn-warning">Редагувати</a>
+                        <a href="{% url 'quiz:quiz_delete' quiz.pk %}" class="btn btn-danger">Видалити</a>
                         <a href="{% url 'quiz:quiz_list' %}" class="btn btn-secondary">Назад до списку</a>
                     </div>
                 </div>
 
                 <h3 class="mb-3">Запитання ({{ quiz.questions.count }})</h3>
+
                 {% for question in quiz.questions.all %}
                     <div class="card shadow-sm p-3 mb-3">
-                        <div class="d-flex justify-content-between">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
                             <strong>{{ forloop.counter }}. {{ question.text }}</strong>
                             <span class="badge bg-info text-dark">{{ question.time_limit }} сек</span>
                         </div>
-                        <small class="text-muted">Тип: {{ question.get_question_type_display }}</small>
+                        <small class="text-muted d-block mt-1">Тип: {{ question.get_question_type_display }}</small>
+
+                        <ul class="list-group list-group-flush my-2">
+                            {% for answer in question.answers.all %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <span>{{ answer.text }}</span>
+                                    {% if answer.is_correct %}
+                                        <span class="badge bg-success">Правильна</span>
+                                    {% endif %}
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item text-muted px-0">Варіантів відповіді ще немає.</li>
+                            {% endfor %}
+                        </ul>
+
+                        <div class="mt-2">
+                            <a href="{% url 'quiz:answer_create' question.pk %}" class="btn btn-sm btn-outline-primary">+ Додати варіант</a>
+                        </div>
                     </div>
                 {% empty %}
                     <div class="alert alert-secondary">Запитань ще немає. Додайте перше запитання!</div>
